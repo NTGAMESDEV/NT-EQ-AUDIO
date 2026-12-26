@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Console EQ Studio (Unlocked Web Prototype)</title>
+  <title>Console EQ Studio + YouTube Music Deck</title>
   <style>
     :root {
       --bg: #0e1015;
@@ -15,22 +15,35 @@
       --accent: #00d2ff;
       --accent-2: #2ed573;
       --warn: #ffb020;
+      --yt: #ff0033;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
-    .app { max-width: 980px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    body { background: var(--bg); color: var(--text); padding: 14px; min-height: 100vh; }
+    .app { max-width: 980px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
     .title h1 { font-size: 1.2rem; color: var(--accent); }
     .title p { font-size: 0.8rem; color: var(--muted); }
     .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button, label.btn {
+    button, a.btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--line);
       padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; cursor: pointer; font-weight: 600;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
-    button.primary, label.btn.primary { background: #0b6fa4; border-color: var(--accent); }
+    button.yt { background: rgba(255, 0, 51, 0.18); border-color: var(--yt); color: #ff6b81; }
     button.active { background: rgba(46, 213, 115, 0.18); border-color: var(--accent-2); color: var(--accent-2); }
-    input[type="file"] { display: none; }
-    audio { width: 100%; margin: 10px 0 12px; height: 38px; }
+
+    /* YouTube Music Deck */
+    .yt-deck { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .yt-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .yt-input {
+      flex: 1; background: #0d1016; color: var(--text); border: 1px solid var(--line);
+      border-radius: 8px; padding: 9px 12px; font-size: 0.85rem; outline: none;
+    }
+    .yt-input:focus { border-color: var(--yt); }
+    .yt-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .yt-frame-wrap { position: relative; width: 100%; padding-top: 52%; background: #090b0f; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+    .yt-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
     canvas { width: 100%; height: 130px; background: #0b0d12; border: 1px solid var(--line); border-radius: 10px; display: block; }
     .meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     .meter { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
@@ -49,26 +62,51 @@
     .band input[type="range"] { writing-mode: vertical-lr; direction: rtl; height: 120px; width: 26px; margin: 8px auto 0; accent-color: var(--accent); }
     .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .note { margin-top: 12px; font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+
+    @media (max-width: 600px) {
+      .yt-row { flex-direction: column; }
+      .yt-frame-wrap { padding-top: 62%; }
+    }
   </style>
 </head>
 <body>
 <div class="app">
   <div class="top">
     <div class="title">
-      <h1>CONSOLE EQ STUDIO (UNLOCKED)</h1>
+      <h1>CONSOLE EQ STUDIO + YT MUSIC</h1>
       <p>8-Band Graphic EQ • L/R Link • Cuts • Limiter • RTA & VU • Unlimited Presets</p>
     </div>
     <div class="bar">
-      <label class="btn primary" for="fileInput">โหลดไฟล์เพลง</label>
-      <input type="file" id="fileInput" accept="audio/*" />
+      <a class="btn" href="https://music.youtube.com" target="_blank" rel="noopener">เปิด YouTube Music</a>
       <button id="micBtn">ดึงเสียงไมค์/Line-In</button>
+      <button id="tabAudioBtn">แชร์เสียงแท็บ (PC)</button>
       <button id="linkBtn" class="active">L/R LINK: ON</button>
       <button id="limiterBtn" class="active">LIMITER: ON</button>
       <button id="resetBtn">รีเซ็ต</button>
     </div>
   </div>
 
-  <audio id="player" controls></audio>
+  <!-- YouTube Music Deck (แทนที่การอัปโหลดไฟล์เพลง) -->
+  <div class="yt-deck">
+    <div class="yt-row">
+      <input id="ytUrl" class="yt-input" type="text" placeholder="วางลิงก์ YouTube หรือ YouTube Music (เพลง / เพลย์ลิสต์)" />
+      <button id="ytLoad" class="yt">โหลดเข้า Deck</button>
+    </div>
+    <div class="yt-presets">
+      <span style="font-size:0.76rem;color:var(--muted);">พรีเซ็ตเพลง:</span>
+      <button class="yt-chip" data-url="https://music.youtube.com/watch?v=jfKfPfyJRdk">Lo-Fi Radio</button>
+      <button class="yt-chip" data-url="https://music.youtube.com/watch?v=4xDzrJKXOOY">Synthwave</button>
+    </div>
+    <div class="yt-frame-wrap">
+      <iframe
+        id="ytFrame"
+        src="https://www.youtube.com/embed/jfKfPfyJRdk?enablejsapi=1"
+        allow="autoplay; encrypted-media; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </div>
+
   <canvas id="rta" width="940" height="130"></canvas>
 
   <div class="meters">
@@ -115,16 +153,15 @@
   </div>
 
   <p class="note">
-    หมายเหตุ: เว็บเบราว์เซอร์รองรับการจูนแบบเรียลไทม์กับไฟล์เพลงที่โหลดหรืออินพุตไมค์/Line-In เท่านั้น ไม่สามารถสแกน/ทับเสียงแอปอื่นในเครื่องอัตโนมัติได้
+    หมายเหตุ: เว็บไซต์ YouTube Music ต้นฉบับบล็อกการฝังตรงใน iframe จึงใช้ตัวเล่น YouTube Embed แทน และเสียงจาก iframe ไม่สามารถผ่าน Web Audio EQ โดยตรงบนมือถือ Android ได้ (บน PC ใช้ปุ่ม "แชร์เสียงแท็บ" เพื่อป้อนสัญญาณเข้ามิเตอร์ได้บางส่วน)
   </p>
 </div>
 
 <script>
   const FREQS = [60, 125, 250, 500, 1000, 2500, 6000, 12000];
   const bandsContainer = document.getElementById('bandsContainer');
-  const player = document.getElementById('player');
-  const fileInput = document.getElementById('fileInput');
   const micBtn = document.getElementById('micBtn');
+  const tabAudioBtn = document.getElementById('tabAudioBtn');
   const linkBtn = document.getElementById('linkBtn');
   const limiterBtn = document.getElementById('limiterBtn');
   const resetBtn = document.getElementById('resetBtn');
@@ -132,12 +169,44 @@
   const canvas = document.getElementById('rta');
   const ctx2d = canvas.getContext('2d');
 
+  // YouTube Music URL parser
+  const ytUrl = document.getElementById('ytUrl');
+  const ytLoad = document.getElementById('ytLoad');
+  const ytFrame = document.getElementById('ytFrame');
+
+  function toEmbedUrl(raw) {
+    try {
+      const u = new URL(raw.trim());
+      const v = u.searchParams.get('v');
+      const list = u.searchParams.get('list');
+      if (u.hostname.includes('youtu.be')) {
+        const id = u.pathname.replace('/', '');
+        return `https://www.youtube.com/embed/${id}?autoplay=1&enablejsapi=1`;
+      }
+      if (list && !v) return `https://www.youtube.com/embed/videoseries?list=${list}&autoplay=1&enablejsapi=1`;
+      if (v) return `https://www.youtube.com/embed/${v}?autoplay=1&enablejsapi=1${list ? `&list=${list}` : ''}`;
+    } catch {}
+    return null;
+  }
+
+  function loadYT(raw) {
+    const emb = toEmbedUrl(raw);
+    if (!emb) return alert('ลิงก์ YouTube / YouTube Music ไม่ถูกต้อง');
+    ytFrame.src = emb;
+  }
+
+  ytLoad.addEventListener('click', () => loadYT(ytUrl.value));
+  ytUrl.addEventListener('keydown', e => { if (e.key === 'Enter') loadYT(ytUrl.value); });
+  document.querySelectorAll('.yt-chip').forEach(c => c.addEventListener('click', () => {
+    ytUrl.value = c.dataset.url;
+    loadYT(c.dataset.url);
+  }));
+
   let audioCtx, currentSource, hpf, lpf, boostGain, compressor, splitter, merger, analyserL, analyserR, analyserMix;
   let filtersL = [], filtersR = [];
   let linkLR = true, limiterOn = true, isInit = false;
   let peaks = new Array(64).fill(0);
 
-  // สร้าง UI 8-Band EQ
   FREQS.forEach((f, i) => {
     const el = document.createElement('div');
     el.className = 'band';
@@ -181,16 +250,9 @@
     hpf.connect(lpf);
     lpf.connect(splitter);
 
-    let chainL = splitter;
-    let chainR = splitter;
-    filtersL.forEach((f, idx) => {
-      chainL.connect(f, idx === 0 ? 0 : undefined);
-      chainL = f;
-    });
-    filtersR.forEach((f, idx) => {
-      chainR.connect(f, idx === 0 ? 1 : undefined);
-      chainR = f;
-    });
+    let chainL = splitter, chainR = splitter;
+    filtersL.forEach((f, idx) => { chainL.connect(f, idx === 0 ? 0 : undefined); chainL = f; });
+    filtersR.forEach((f, idx) => { chainR.connect(f, idx === 0 ? 1 : undefined); chainR = f; });
 
     chainL.connect(analyserL);
     chainR.connect(analyserR);
@@ -206,16 +268,9 @@
 
   function rebuildTail() {
     if (!isInit) return;
-    boostGain.disconnect();
-    compressor.disconnect();
-    analyserMix.disconnect();
-
-    if (limiterOn) {
-      boostGain.connect(compressor);
-      compressor.connect(analyserMix);
-    } else {
-      boostGain.connect(analyserMix);
-    }
+    boostGain.disconnect(); compressor.disconnect(); analyserMix.disconnect();
+    if (limiterOn) { boostGain.connect(compressor); compressor.connect(analyserMix); }
+    else { boostGain.connect(analyserMix); }
     analyserMix.connect(audioCtx.destination);
   }
 
@@ -226,7 +281,141 @@
     currentSource.connect(hpf);
   }
 
-  fileInput.addEventListener('change', () => {
+  micBtn.addEventListener('click', async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      attachSource(audioCtx ? audioCtx.createMediaStreamSource(stream) : (initAudio(), audioCtx.createMediaStreamSource(stream)));
+      micBtn.classList.add('active');
+    } catch { alert('ไม่สามารถเปิดสิทธิ์ไมโครโฟน/Line-In ได้'); }
+  });
+
+  tabAudioBtn.addEventListener('click', async () => {
+    if (!navigator.mediaDevices?.getDisplayMedia) return alert('เบราว์เซอร์นี้ไม่รองรับการแชร์เสียงแท็บ');
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      const audioTracks = stream.getAudioTracks();
+      if (!audioTracks.length) return alert('ไม่ได้เลือกแชร์เสียงจากแท็บ');
+      initAudio();
+      attachSource(audioCtx.createMediaStreamSource(new MediaStream(audioTracks)));
+      tabAudioBtn.classList.add('active');
+    } catch { alert('ยกเลิกหรือเปิดแชร์เสียงแท็บไม่ได้'); }
+  });
+
+  bandsContainer.addEventListener('input', e => {
+    const idx = e.target.dataset.band;
+    if (idx === undefined) return;
+    const val = parseFloat(e.target.value);
+    document.getElementById('bVal' + idx).textContent = (val > 0 ? '+' : '') + val.toFixed(1) + ' dB';
+    if (isInit) { filtersL[idx].gain.value = val; if (linkLR) filtersR[idx].gain.value = val; }
+  });
+
+  linkBtn.addEventListener('click', () => {
+    linkLR = !linkLR;
+    linkBtn.textContent = 'L/R LINK: ' + (linkLR ? 'ON' : 'OFF');
+    linkBtn.classList.toggle('active', linkLR);
+  });
+
+  limiterBtn.addEventListener('click', () => {
+    limiterOn = !limiterOn;
+    limiterBtn.textContent = 'LIMITER: ' + (limiterOn ? 'ON' : 'OFF');
+    limiterBtn.classList.toggle('active', limiterOn);
+    rebuildTail();
+  });
+
+  document.getElementById('boost').addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    document.getElementById('boostVal').textContent = Math.round(v * 100) + '%';
+    if (isInit) boostGain.gain.value = v;
+  });
+  document.getElementById('hpf').addEventListener('input', e => {
+    document.getElementById('hpfVal').textContent = e.target.value + ' Hz';
+    if (isInit) hpf.frequency.value = +e.target.value;
+  });
+  document.getElementById('lpf').addEventListener('input', e => {
+    document.getElementById('lpfVal').textContent = e.target.value + ' Hz';
+    if (isInit) lpf.frequency.value = +e.target.value;
+  });
+  document.getElementById('ceil').addEventListener('input', e => {
+    document.getElementById('ceilVal').textContent = e.target.value + ' dB';
+    if (isInit) compressor.threshold.value = +e.target.value;
+  });
+
+  const PRESETS = {
+    flat: [0,0,0,0,0,0,0,0],
+    sub: [8,6,2,0,-1,0,2,3],
+    vocal: [-2,-1,1,4,5,4,2,0],
+    vshape: [6,4,1,-2,-2,2,5,7]
+  };
+
+  document.querySelectorAll('.preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.save) {
+        const name = prompt('ตั้งชื่อพรีเซ็ต:');
+        if (!name) return;
+        const vals = [...document.querySelectorAll('[data-band]')].map(i => +i.value);
+        localStorage.setItem('eq_preset_' + name, JSON.stringify(vals));
+        return alert('บันทึกแล้ว');
+      }
+      const vals = PRESETS[btn.dataset.preset];
+      if (!vals) return;
+      document.querySelectorAll('[data-band]').forEach((inp, i) => { inp.value = vals[i]; inp.dispatchEvent(new Event('input')); });
+    });
+  });
+
+  resetBtn.addEventListener('click', () => {
+    document.querySelectorAll('[data-band]').forEach(inp => { inp.value = 0; inp.dispatchEvent(new Event('input')); });
+    document.getElementById('boost').value = 1; document.getElementById('boost').dispatchEvent(new Event('input'));
+    document.getElementById('hpf').value = 20; document.getElementById('hpf').dispatchEvent(new Event('input'));
+    document.getElementById('lpf').value = 20000; document.getElementById('lpf').dispatchEvent(new Event('input'));
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const data = {
+      bands: [...document.querySelectorAll('[data-band]')].map((inp, i) => ({ freq: FREQS[i], gain: +inp.value })),
+      boost: +document.getElementById('boost').value,
+      hpf: +document.getElementById('hpf').value,
+      lpf: +document.getElementById('lpf').value,
+      ceiling: +document.getElementById('ceil').value
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'eq-preset.json'; a.click();
+  });
+
+  function calcVU(analyser) {
+    const arr = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteTimeDomainData(arr);
+    let sum = 0;
+    for (let i = 0; i < arr.length; i++) { const v = (arr[i] - 128) / 128; sum += v * v; }
+    const rms = Math.sqrt(sum / arr.length);
+    const db = rms > 0.0001 ? 20 * Math.log10(rms) : -60;
+    return { pct: Math.max(0, Math.min(100, (db + 60) / 60 * 100)), db: db.toFixed(1) };
+  }
+
+  function loopMeters() {
+    requestAnimationFrame(loopMeters);
+    const l = calcVU(analyserL), r = calcVU(analyserR);
+    document.getElementById('vuLBar').style.width = l.pct + '%';
+    document.getElementById('vuRBar').style.width = r.pct + '%';
+    document.getElementById('vuLText').textContent = l.db + ' dB';
+    document.getElementById('vuRText').textContent = r.db + ' dB';
+
+    const bins = new Uint8Array(analyserMix.frequencyBinCount);
+    analyserMix.getByteFrequencyData(bins);
+    ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+    const bars = 64, bw = canvas.width / bars;
+    for (let i = 0; i < bars; i++) {
+      const val = bins[i] / 255, h = val * canvas.height;
+      peaks[i] = Math.max(peaks[i] * 0.96, h);
+      ctx2d.fillStyle = '#00d2ff';
+      ctx2d.fillRect(i * bw + 1, canvas.height - h, bw - 2, h);
+      ctx2d.fillStyle = '#ffb020';
+      ctx2d.fillRect(i * bw + 1, canvas.height - peaks[i] - 2, bw - 2, 2);
+    }
+  }
+</script>
+</body>
+</html>
+put.addEventListener('change', () => {
     const f = fileInput.files[0];
     if (!f) return;
     player.src = URL.createObjectURL(f);
