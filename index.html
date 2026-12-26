@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Web EQ & YouTube Music Player</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1e1e24;
+            --accent: #00d2ff;
+            --yt-red: #ff0033;
+            --accent-glow: rgba(0, 210, 255, 0.3);
+            --text-main: #f0f0f5;
+            --text-sub: #a0a0b0;
+            --danger: #ff4757;
+            --success: #2ed573;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 680px;
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border: 1px solid #2e2e38;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+            color: var(--accent);
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            margin-bottom: 18px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #16161b;
+            padding: 6px;
+            border-radius: 12px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-sub);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: #2b2b36;
+            color: var(--text-main);
+        }
+
+        .tab-btn.active[data-tab="yt"] {
+            background: rgba(255, 0, 51, 0.2);
+            color: #ff4d6d;
+            border: 1px solid rgba(255, 0, 51, 0.4);
+        }
+
+        .tab-btn.active[data-tab="local"] {
+            background: rgba(0, 210, 255, 0.15);
+            color: var(--accent);
+            border: 1px solid rgba(0, 210, 255, 0.4);
+        }
+
+        .tab-panel {
+            display: none;
+            margin-bottom: 22px;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Local Upload */
+        .upload-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #00d2ff, #3a7bd5);
+            color: #fff;
+            padding: 10px 25px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px var(--accent-glow);
+        }
+
+        audio {
+            width: 100%;
+            height: 40px;
+            border-radius: 10px;
+            outline: none;
+        }
+
+        /* YouTube Music Box */
+        .yt-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .yt-input {
+            flex: 1;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid #3a3a48;
+            background: #141418;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .yt-input:focus {
+            border-color: var(--yt-red);
+        }
+
+        .yt-load-btn {
+            background: var(--yt-red);
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .yt-load-btn:hover {
+            opacity: 0.85;
+        }
+
+        .yt-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .preset-chip {
+            font-size: 0.78rem;
+            padding: 5px 10px;
+            border-radius: 20px;
+            background: #25252e;
+            color: var(--text-sub);
+            border: 1px solid #353545;
+            cursor: pointer;
+        }
+
+        .preset-chip:hover {
+            color: #fff;
+            border-color: var(--yt-red);
+        }
+
+        .yt-frame-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background: #121216;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #2e2e38;
+        }
+
+        .yt-frame-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .yt-note {
+            margin-top: 10px;
+            padding: 10px 12px;
+            font-size: 0.78rem;
+            color: #ffd166;
+            background: rgba(255, 209, 102, 0.08);
+            border: 1px solid rgba(255, 209, 102, 0.25);
+            border-radius: 8px;
+            line-height: 1.4;
+        }
+
+        /* Visualizer */
+        canvas {
+            width: 100%;
+            height: 85px;
+            background-color: #16161b;
+            border-radius: 10px;
+            margin-top: 15px;
+            border: 1px solid #2a2a35;
+        }
+
+        /* EQ Sliders Grid */
+        .eq-section {
+            transition: opacity 0.2s;
+        }
+
+        .eq-section.disabled {
+            opacity: 0.45;
+            pointer-events: none;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 22px;
+            text-align: center;
+        }
+
+        .slider-box {
+            background-color: #25252e;
+            padding: 15px 10px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid #32323e;
+        }
+
+        .slider-box.boost-box {
+            border-color: var(--accent);
+            background-color: #1f2833;
+        }
+
+        .slider-label {
+            font-size: 0.88rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .slider-freq {
+            font-size: 0.7rem;
+            color: var(--text-sub);
+            margin-bottom: 14px;
+        }
+
+        .value-display {
+            font-size: 0.85rem;
+            color: var(--accent);
+            font-weight: bold;
+            margin-top: 14px;
+        }
+
+        input[type="range"].vertical-slider {
+            -webkit-appearance: slider-vertical;
+            width: 8px;
+            height: 120px;
+            background: #3a3a48;
+            outline: none;
+            cursor: pointer;
+            accent-color: var(--accent);
+        }
+
+        /* Footer */
+        .footer-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding-top: 15px;
+            border-top: 1px solid #2e2e38;
+        }
+
+        .toggle-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.88rem;
+        }
+
+        .toggle-wrapper input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--success);
+            cursor: pointer;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+            background-color: rgba(46, 213, 115, 0.15);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .reset-btn {
+            background-color: #2f2f3b;
+            color: var(--text-main);
+            border: 1px solid #444455;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .reset-btn:hover {
+            background-color: #3e3e4f;
+        }
+
+        @media (max-width: 520px) {
+            .controls-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .yt-input-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎛️ PRO AUDIO EQ</h1>
+    <p class="subtitle">ระบบปรับแต่งเสียง, Anti-Clip Boost & YouTube Music</p>
+
+    <!-- Mode Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="local">🎵 ไฟล์เพลง (เต็มระบบ EQ)</button>
+        <button class="tab-btn" data-tab="yt">▶️ YouTube Music</button>
+    </div>
+
+    <!-- Local File Panel -->
+    <div id="tab-local" class="tab-panel active">
+        <div class="upload-box">
+            <label for="audioFile" class="upload-btn">📂 เลือกไฟล์เพลง (MP3 / WAV)</label>
+            <input type="file" id="audioFile" accept="audio/*">
+            <div id="fileName" style="font-size: 0.8rem; color: #a0a0b0;">ยังไม่ได้เลือกไฟล์เพลง</div>
+            <audio id="audioPlayer" controls></audio>
+        </div>
+        <canvas id="visualizer"></canvas>
+    </div>
+
+    <!-- YouTube Music Panel -->
+    <div id="tab-yt" class="tab-panel">
+        <div class="yt-input-group">
+            <input type="text" id="ytUrlInput" class="yt-input" placeholder="วางลิงก์ YouTube หรือ YouTube Music (เพลง / เพลย์ลิสต์)">
+            <button class="yt-load-btn" id="ytLoadBtn">โหลดเพลง</button>
+        </div>
+
+        <div class="yt-presets">
+            <span style="font-size: 0.78rem; color: #a0a0b0; align-self: center;">เปิดฟังด่วน:</span>
+            <button class="preset-chip" data-url="https://www.youtube.com/watch?v=jfKfPfyJRdk">Lo-Fi Beats</button>
+            <button class="preset-chip" data-url="https://www.youtube.com/watch?v=4xDzrJKXOOY">Synthwave Radio</button>
+        </div>
+
+        <div class="yt-frame-wrapper">
+            <iframe id="ytIframe"
+                src="https://www.youtube.com/embed/jfKfPfyJRdk?enablejsapi=1"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowfullscreen>
+            </iframe>
+        </div>
+
+        <div class="yt-note">
+            <strong>หมายเหตุ:</strong> เนื่องจากข้อจำกัดด้านความปลอดภัย (CORS) ของเบราว์เซอร์ สไลเดอร์ EQ และ Boost 300% จะทำงานกับ <strong>ไฟล์เพลงในเครื่อง</strong> เท่านั้น เสียงจาก YouTube Music จะเล่นผ่านตัวควบคุมของ YouTube โดยตรง
+        </div>
+    </div>
+
+    <!-- EQ Controls -->
+    <div class="eq-section" id="eqSection">
+        <div class="controls-grid">
+            <div class="slider-box boost-box">
+                <span class="slider-label">ความดัง (Boost)</span>
+                <span class="slider-freq">0% - 300%</span>
+                <input type="range" id="volumeSlider" class="vertical-slider" min="0" max="3" step="0.05" value="1">
+                <span class="value-display" id="volumeValue">100%</span>
+            </div>
+
+            <div class="slider-box">
+                <span class="slider-label">เสียงเบส (Bass)</span>
+                <span class="slider-freq">100 Hz</span>
+                <input type="range" id="bassSlider" class="vertical-slider" min="-15" max="15" step="0.5" value="0">
+                <span class="value-display" id="bassValue">0 dB</span>
+            </div>
+
+            <div class="slider-box">
+                <span class="slider-label">เสียงกลาง (Mid)</span>
+                <span class="slider-freq">1 kHz</span>
+                <input type="range" id="midSlider" class="vertical-slider" min="-15" max="15" step="0.5" value="0">
+                <span class="value-display" id="midValue">0 dB</span>
+            </div>
+
+            <div class="slider-box">
+                <span class="slider-label">เสียงแหลม (Treble)</span>
+                <span class="slider-freq">8 kHz</span>
+                <input type="range" id="trebleSlider" class="vertical-slider" min="-15" max="15" step="0.5" value="0">
+                <span class="value-display" id="trebleValue">0 dB</span>
+            </div>
+        </div>
+
+        <div class="footer-controls">
+            <div class="toggle-wrapper">
+                <input type="checkbox" id="limiterToggle" checked>
+                <label for="limiterToggle">ป้องกันเสียงแตก (Anti-Clip Limiter)</label>
+                <span class="status-badge" id="limiterStatus">ON</span>
+            </div>
+            <button class="reset-btn" id="resetBtn">รีเซ็ตค่าเริ่มต้น</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Tab Switching ---
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    const eqSection = document.getElementById('eqSection');
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            tabBtns.forEach(b => b.classList.remove('active'));
+            tabPanels.forEach(p => p.classList.remove('active'));
+
+            btn.classList.add('active');
+            document.getElementById('tab-' + target).classList.add('active');
+
+            // ปิดการกด EQ เมื่ออยู่ในโหมด YouTube เพื่อไม่ให้สับสน
+            if (target === 'yt') {
+                eqSection.classList.add('disabled');
+            } else {
+                eqSection.classList.remove('disabled');
+            }
+        });
+    });
+
+    // --- YouTube / YouTube Music Link Parser ---
+    const ytUrlInput = document.getElementById('ytUrlInput');
+    const ytLoadBtn = document.getElementById('ytLoadBtn');
+    const ytIframe = document.getElementById('ytIframe');
+
+    function getYouTubeEmbedUrl(url) {
+        try {
+            const parsed = new URL(url.trim());
+            const listId = parsed.searchParams.get('list');
+            const videoId = parsed.searchParams.get('v');
+
+            // รองรับ youtu.be/VIDEO_ID
+            if (parsed.hostname.includes('youtu.be')) {
+                const id = parsed.pathname.slice(1);
+                return `https://www.youtube.com/embed/${id}?autoplay=1&enablejsapi=1`;
+            }
+
+            // รองรับเพลย์ลิสต์ YouTube / YouTube Music
+            if (listId && !videoId) {
+                return `https://www.youtube.com/embed/videoseries?list=${listId}&autoplay=1&enablejsapi=1`;
+            }
+
+            // รองรับลิงก์เพลงเดี่ยว (youtube.com และ music.youtube.com)
+            if (videoId) {
+                const listParam = listId ? `&list=${listId}` : '';
+                return `https://www.youtube.com/embed/${videoId}?autoplay=1&enablejsapi=1${listParam}`;
+            }
+        } catch (e) {
+            return null;
+        }
+        return null;
+    }
+
+    function loadYouTube(url) {
+        const embedUrl = getYouTubeEmbedUrl(url);
+        if (embedUrl) {
+            ytIframe.src = embedUrl;
+        } else {
+            alert('ไม่พบลิงก์ YouTube หรือ YouTube Music ที่ถูกต้อง กรุณาตรวจสอบลิงก์อีกครั้ง');
+        }
+    }
+
+    ytLoadBtn.addEventListener('click', () => loadYouTube(ytUrlInput.value));
+    ytUrlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') loadYouTube(ytUrlInput.value);
+    });
+
+    document.querySelectorAll('.preset-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            ytUrlInput.value = chip.dataset.url;
+            loadYouTube(chip.dataset.url);
+        });
+    });
+
+    // --- Local Audio & Web Audio API EQ ---
+    const audioFile = document.getElementById('audioFile');
+    const fileNameDisplay = document.getElementById('fileName');
+    const audioPlayer = document.getElementById('audioPlayer');
+
+    const volumeSlider = document.getElementById('volumeSlider');
+    const bassSlider = document.getElementById('bassSlider');
+    const midSlider = document.getElementById('midSlider');
+    const trebleSlider = document.getElementById('trebleSlider');
+
+    const volumeValue = document.getElementById('volumeValue');
+    const bassValue = document.getElementById('bassValue');
+    const midValue = document.getElementById('midValue');
+    const trebleValue = document.getElementById('trebleValue');
+
+    const limiterToggle = document.getElementById('limiterToggle');
+    const limiterStatus = document.getElementById('limiterStatus');
+    const resetBtn = document.getElementById('resetBtn');
+    const canvas = document.getElementById('visualizer');
+    const canvasCtx = canvas.getContext('2d');
+
+    let audioCtx, source, bassFilter, midFilter, trebleFilter, gainNode, compressor, analyser;
+    let isInitialized = false;
+
+    audioFile.addEventListener('change', function () {
+        const file = this.files[0];
+        if (file) {
+            const url = URL.createObjectURL(file);
+            audioPlayer.src = url;
+            fileNameDisplay.textContent = "กำลังเล่น: " + file.name;
+            initAudioContext();
+            audioPlayer.play();
+        }
+    });
+
+    function initAudioContext() {
+        if (isInitialized) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return;
+        }
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+        source = audioCtx.createMediaElementSource(audioPlayer);
+
+        bassFilter = audioCtx.createBiquadFilter();
+        bassFilter.type = 'lowshelf';
+        bassFilter.frequency.value = 100;
+
+        midFilter = audioCtx.createBiquadFilter();
+        midFilter.type = 'peaking';
+        midFilter.frequency.value = 1000;
+        midFilter.Q.value = 1;
+
+        trebleFilter = audioCtx.createBiquadFilter();
+        trebleFilter.type = 'highshelf';
+        trebleFilter.frequency.value = 8000;
+
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = parseFloat(volumeSlider.value);
+
+        compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-3, audioCtx.currentTime);
+        compressor.knee.setValueAtTime(10, audioCtx.currentTime);
+        compressor.ratio.setValueAtTime(20, audioCtx.currentTime);
+        compressor.attack.setValueAtTime(0.002, audioCtx.currentTime);
+        compressor.release.setValueAtTime(0.1, audioCtx.currentTime);
+
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+
+        connectAudioGraph();
+        isInitialized = true;
+        drawVisualizer();
+    }
+
+    function connectAudioGraph() {
+        source.disconnect();
+        bassFilter.disconnect();
+        midFilter.disconnect();
+        trebleFilter.disconnect();
+        gainNode.disconnect();
+        compressor.disconnect();
+
+        source.connect(bassFilter);
+        bassFilter.connect(midFilter);
+        midFilter.connect(trebleFilter);
+        trebleFilter.connect(gainNode);
+
+        if (limiterToggle.checked) {
+            gainNode.connect(compressor);
+            compressor.connect(analyser);
+        } else {
+            gainNode.connect(analyser);
+        }
+
+        analyser.connect(audioCtx.destination);
+    }
+
+    volumeSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        volumeValue.textContent = Math.round(val * 100) + '%';
+        if (gainNode) gainNode.gain.setTargetAtTime(val, audioCtx.currentTime, 0.01);
+    });
+
+    bassSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        bassValue.textContent = (val > 0 ? '+' : '') + val + ' dB';
+        if (bassFilter) bassFilter.gain.setTargetAtTime(val, audioCtx.currentTime, 0.01);
+    });
+
+    midSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        midValue.textContent = (val > 0 ? '+' : '') + val + ' dB';
+        if (midFilter) midFilter.gain.setTargetAtTime(val, audioCtx.currentTime, 0.01);
+    });
+
+    trebleSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        trebleValue.textContent = (val > 0 ? '+' : '') + val + ' dB';
+        if (trebleFilter) trebleFilter.gain.setTargetAtTime(val, audioCtx.currentTime, 0.01);
+    });
+
+    limiterToggle.addEventListener('change', () => {
+        if (limiterToggle.checked) {
+            limiterStatus.textContent = 'ON';
+            limiterStatus.style.color = '#2ed573';
+            limiterStatus.style.borderColor = '#2ed573';
+            limiterStatus.style.backgroundColor = 'rgba(46, 213, 115, 0.15)';
+        } else {
+            limiterStatus.textContent = 'OFF';
+            limiterStatus.style.color = '#ff4757';
+            limiterStatus.style.borderColor = '#ff4757';
+            limiterStatus.style.backgroundColor = 'rgba(255, 71, 87, 0.15)';
+        }
+        if (isInitialized) connectAudioGraph();
+    });
+
+    resetBtn.addEventListener('click', () => {
+        volumeSlider.value = 1;
+        bassSlider.value = 0;
+        midSlider.value = 0;
+        trebleSlider.value = 0;
+
+        volumeValue.textContent = '100%';
+        bassValue.textContent = '0 dB';
+        midValue.textContent = '0 dB';
+        trebleValue.textContent = '0 dB';
+
+        if (isInitialized) {
+            gainNode.gain.setTargetAtTime(1, audioCtx.currentTime, 0.01);
+            bassFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.01);
+            midFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.01);
+            trebleFilter.gain.setTargetAtTime(0, audioCtx.currentTime, 0.01);
+        }
+    });
+
+    function drawVisualizer() {
+        requestAnimationFrame(drawVisualizer);
+        const bufferLength = analyser.frequencyBinCount;
+        const dataArray = new Uint8Array(bufferLength);
+        analyser.getByteFrequencyData(dataArray);
+
+        const width = canvas.width;
+        const height = canvas.height;
+        canvasCtx.clearRect(0, 0, width, height);
+
+        const barWidth = (width / bufferLength) * 1.5;
+        let x = 0;
+
+        for (let i = 0; i < bufferLength; i++) {
+            const barHeight = (dataArray[i] / 255) * height;
+            const gradient = canvasCtx.createLinearGradient(0, height, 0, 0);
+            gradient.addColorStop(0, '#3a7bd5');
+            gradient.addColorStop(1, '#00d2ff');
+
+            canvasCtx.fillStyle = gradient;
+            canvasCtx.fillRect(x, height - barHeight, barWidth - 1, barHeight);
+            x += barWidth;
+        }
+    }
+
+    audioPlayer.addEventListener('play', () => {
+        if (!isInitialized) initAudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    });
+</script>
+
+</body>
+</html>
